@@ -1,5 +1,5 @@
 import os
-from flask import Flask
+from flask import Flask, render_template
 import mysql.connector
 
 app = Flask(__name__)
@@ -29,6 +29,10 @@ def test_db():
 
     except mysql.connector.Error:
         return "Could not connect to the database.", 500
+
+@app.route("/login")
+def login():
+    return render_template("login.html")
 
 if __name__ == "__main__":
     app.run(debug=True)
