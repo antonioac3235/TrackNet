@@ -6,12 +6,41 @@ import mysql.connector
 app = Flask(__name__)
 app.secret_key = os.environ["TRACKNET_SECRET_KEY"]
 
+
 @app.route("/")
 def home():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    return render_template("dashboard.html")
+    connection = mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password=os.environ["TRACKNET_DB_PASSWORD"],
+        database="tracknet"
+    )
+
+    cursor = connection.cursor()
+    cursor.execute("SELECT status, COUNT(*) FROM devices GROUP BY status")
+    results = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    counts = {
+        "Active": 0,
+        "In Storage": 0,
+        "Lost": 0,
+        "Retired": 0
+    }
+
+    for status, count in results:
+        if status in counts:
+            counts[status] = count
+
+    total = sum(counts.values())
+
+    return render_template("dashboard.html", counts=counts, total=total)
+
 
 @app.route("/test-db")
 def test_db():
