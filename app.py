@@ -1,11 +1,16 @@
 import os
-from flask import Flask, render_template
+from flask import Flask, render_template, request, redirect, url_for, session
+from werkzeug.security import check_password_hash
 import mysql.connector
 
 app = Flask(__name__)
+app.secret_key = os.environ["TRACKNET_SECRET_KEY"]
 
 @app.route("/")
 def home():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
     return "Welcome to TrackNet!"
 
 @app.route("/test-db")
@@ -30,9 +35,43 @@ def test_db():
     except mysql.connector.Error:
         return "Could not connect to the database.", 500
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    error = None
+
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+
+        connection = mysql.connector.connect(
+            host="localhost",
+            user="root",
+            password=os.environ["TRACKNET_DB_PASSWORD"],
+            database="tracknet"
+        )
+
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT id, password_hash FROM users WHERE username = %s",
+            (username,)
+        )
+        user = cursor.fetchone()
+
+        cursor.close()
+        connection.close()
+
+        if user and check_password_hash(user[1], password):
+            session["user_id"] = user[0]
+            return redirect(url_for("home"))
+
+        error = "Incorrect username or password."
+
+    return render_template("login.html", error=error)
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 if __name__ == "__main__":
     app.run(debug=True)
