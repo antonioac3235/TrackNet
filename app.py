@@ -11,7 +11,7 @@ def home():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    return "Welcome to TrackNet!"
+    return render_template("dashboard.html")
 
 @app.route("/test-db")
 def test_db():

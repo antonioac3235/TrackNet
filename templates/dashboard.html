@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackNet - Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="dashboard-container">
+        <h1>TrackNet Dashboard</h1>
+        <p>Keep Your Network Organized</p>
+
+        <div class="dashboard-links">
+            <a href="#">Add Device</a>
+            <a href="#">View Inventory</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+
+        <h2>Device Overview</h2>
+
+        <div class="dashboard-cards">
+            <div class="dashboard-card">
+                <h3>Total Devices</h3>
+                <p>0</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Active</h3>
+                <p>0</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>In Storage</h3>
+                <p>0</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Lost</h3>
+                <p>0</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Retired</h3>
+                <p>0</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
