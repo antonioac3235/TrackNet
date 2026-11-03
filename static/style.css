@@ -176,3 +176,33 @@ body {
 .device-form button:hover {
     background-color: #28558a;
 }
+
+
+/* Inventory Table */
+
+.inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    background-color: white;
+}
+
+.inventory-table th,
+.inventory-table td {
+    padding: 12px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+
+.inventory-table th {
+    background-color: #17365d;
+    color: white;
+}
+
+.inventory-table tr:nth-child(even) {
+    background-color: #f1f4f8;
+}
+
+.inventory-table tr:hover {
+    background-color: #e6edf5;
+}

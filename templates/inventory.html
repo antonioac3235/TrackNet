@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackNet - Inventory</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="dashboard-container">
+        <h1>Device Inventory</h1>
+        <p>View and manage your network devices.</p>
+
+        <div class="dashboard-links">
+            <a href="{{ url_for('home') }}">Dashboard</a>
+            <a href="{{ url_for('add_device') }}">Add Device</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Hostname</th>
+                    <th>Device Type</th>
+                    <th>Make/Model</th>
+                    <th>IP Address</th>
+                    <th>Assigned User</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>PC-01</td>
+                    <td>Computer</td>
+                    <td>HP OmniDesk</td>
+                    <td>192.168.1.100</td>
+                    <td>IT Technician</td>
+                    <td>Office</td>
+                    <td>Active</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

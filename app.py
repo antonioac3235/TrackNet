@@ -147,6 +147,13 @@ def add_device():
 
     return render_template("add_device.html")
 
+@app.route("/inventory")
+def inventory():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    return render_template("inventory.html")
+
 
 if __name__ == "__main__":
     app.run(debug=True)
