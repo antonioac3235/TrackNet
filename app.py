@@ -102,12 +102,51 @@ def logout():
     session.clear()
     return redirect(url_for("login"))
 
-@app.route("/add-device")
+
+@app.route("/add-device", methods=["GET", "POST"])
 def add_device():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
+    if request.method == "POST":
+        connection = mysql.connector.connect(
+            host="localhost",
+            user="root",
+            password=os.environ["TRACKNET_DB_PASSWORD"],
+            database="tracknet"
+        )
+
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            INSERT INTO devices (
+                hostname, device_type, make_model, serial_number,
+                ip_address, mac_address, operating_system,
+                assigned_user, location, status, notes
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (
+            request.form["hostname"],
+            request.form["device_type"],
+            request.form["make_model"],
+            request.form["serial_number"],
+            request.form["ip_address"],
+            request.form["mac_address"],
+            request.form.get("operating_system") or None,
+            request.form["assigned_user"],
+            request.form["location"],
+            request.form["status"],
+            request.form.get("notes") or None
+        ))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        return redirect(url_for("home"))
+
     return render_template("add_device.html")
+
 
 if __name__ == "__main__":
     app.run(debug=True)
