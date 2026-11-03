@@ -102,5 +102,12 @@ def logout():
     session.clear()
     return redirect(url_for("login"))
 
+@app.route("/add-device")
+def add_device():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    return render_template("add_device.html")
+
 if __name__ == "__main__":
     app.run(debug=True)
