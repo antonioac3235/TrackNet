@@ -160,23 +160,37 @@ def inventory():
         database="tracknet"
     )
 
-
     search = request.args.get("search", "").strip()
+    device_types = request.args.getlist("device_type")
+    statuses = request.args.getlist("status")
 
     cursor = connection.cursor(dictionary=True)
 
+    query = "SELECT * FROM devices WHERE 1=1"
+    params = []
+
     if search:
-        cursor.execute("""
-            SELECT * FROM devices
-            WHERE hostname LIKE %s
+        query += """
+            AND (hostname LIKE %s
             OR device_type LIKE %s
             OR make_model LIKE %s
-            OR ip_address LIKE %s
-            ORDER BY hostname
-        """, (f"%{search}%",) * 4)
-    else:
-        cursor.execute("SELECT * FROM devices ORDER BY hostname")
+            OR ip_address LIKE %s)
+        """
+        params.extend([f"%{search}%"] * 4)
 
+    if device_types:
+        placeholders = ", ".join(["%s"] * len(device_types))
+        query += f" AND device_type IN ({placeholders})"
+        params.extend(device_types)
+
+    if statuses:
+        placeholders = ", ".join(["%s"] * len(statuses))
+        query += f" AND status IN ({placeholders})"
+        params.extend(statuses)
+
+    query += " ORDER BY hostname"
+
+    cursor.execute(query, params)
     devices = cursor.fetchall()
 
 

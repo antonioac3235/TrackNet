@@ -17,14 +17,97 @@
             <a href="{{ url_for('logout') }}">Logout</a>
         </div>
         
-        <form method="GET" action="{{ url_for('inventory') }}" class="search-form">
-            <input
-                type="text"
-                name="search"
-                placeholder="Search devices..."
-                value="{{ request.args.get('search', '') }}"
-            >
-            <button type="submit">Search</button>
+       
+        <form method="GET" action="{{ url_for('inventory') }}" class="inventory-controls">
+
+            <div class="search-form">
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search devices..."
+                    value="{{ request.args.get('search', '') }}"
+                >
+                <button type="submit">Search</button>
+            </div>
+
+            
+            <details class="filter-form"
+                {% if request.args.getlist('device_type') or request.args.getlist('status') %}open{% endif %}>
+
+                <summary>Filter Devices</summary>
+         
+                <p><strong>Device Type:</strong></p>
+
+                <label>
+                    <input type="checkbox" name="device_type" value="Computer"
+                        {% if 'Computer' in request.args.getlist('device_type') %}checked{% endif %}>
+                    Computer
+                </label>
+                <label>
+                    <input type="checkbox" name="device_type" value="Laptop"
+                        {% if 'Laptop' in request.args.getlist('device_type') %}checked{% endif %}>
+                    Laptop
+                </label>
+                <label>
+                    <input type="checkbox" name="device_type" value="Printer"
+                        {% if 'Printer' in request.args.getlist('device_type') %}checked{% endif %}>
+                    Printer
+                </label>
+                <label>
+                    <input type="checkbox" name="device_type" value="Switch"
+                        {% if 'Switch' in request.args.getlist('device_type') %}checked{% endif %}>
+                    Switch
+                </label>
+                <label>
+                    <input type="checkbox" name="device_type" value="Router"
+                        {% if 'Router' in request.args.getlist('device_type') %}checked{% endif %}>
+                    Router
+                </label>
+                <label>
+                    <input type="checkbox" name="device_type" value="Server"
+                        {% if 'Server' in request.args.getlist('device_type') %}checked{% endif %}>
+                    Server
+                </label>
+                <label>
+                    <input type="checkbox" name="device_type" value="Access Point"
+                        {% if 'Access Point' in request.args.getlist('device_type') %}checked{% endif %}>
+                    Access Point
+                </label>
+                <label>
+                    <input type="checkbox" name="device_type" value="Other"
+                        {% if 'Other' in request.args.getlist('device_type') %}checked{% endif %}>
+                    Other
+                </label>
+            
+                <p><strong>Status:</strong></p>
+
+                <label>
+                    <input type="checkbox" name="status" value="Active"
+                        {% if 'Active' in request.args.getlist('status') %}checked{% endif %}>
+                    Active
+                </label>
+                <label>
+                    <input type="checkbox" name="status" value="In Storage"
+                        {% if 'In Storage' in request.args.getlist('status') %}checked{% endif %}>
+                    In Storage
+                </label>
+                <label>
+                    <input type="checkbox" name="status" value="Lost"
+                        {% if 'Lost' in request.args.getlist('status') %}checked{% endif %}>
+                    Lost
+                </label>
+                <label>
+                    <input type="checkbox" name="status" value="Retired"
+                        {% if 'Retired' in request.args.getlist('status') %}checked{% endif %}>
+                    Retired
+                </label>
+
+         
+                <p>
+                    <button type="submit">Apply Filters</button>
+                    <a href="{{ url_for('inventory') }}">Clear Filters</a>
+                </p>
+            </details>
         </form>
 
         <table class="inventory-table">
