@@ -147,12 +147,28 @@ def add_device():
 
     return render_template("add_device.html")
 
+
 @app.route("/inventory")
 def inventory():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    return render_template("inventory.html")
+    connection = mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password=os.environ["TRACKNET_DB_PASSWORD"],
+        database="tracknet"
+    )
+
+    cursor = connection.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM devices ORDER BY hostname")
+    devices = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template("inventory.html", devices=devices)
+
 
 
 if __name__ == "__main__":
