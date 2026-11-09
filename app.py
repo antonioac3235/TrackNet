@@ -160,15 +160,55 @@ def inventory():
         database="tracknet"
     )
 
+
+    search = request.args.get("search", "").strip()
+
     cursor = connection.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM devices ORDER BY hostname")
+
+    if search:
+        cursor.execute("""
+            SELECT * FROM devices
+            WHERE hostname LIKE %s
+            OR device_type LIKE %s
+            OR make_model LIKE %s
+            OR ip_address LIKE %s
+            ORDER BY hostname
+        """, (f"%{search}%",) * 4)
+    else:
+        cursor.execute("SELECT * FROM devices ORDER BY hostname")
+
     devices = cursor.fetchall()
+
 
     cursor.close()
     connection.close()
 
     return render_template("inventory.html", devices=devices)
 
+
+@app.route("/device/<int:device_id>")
+def device_details(device_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    connection = mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password=os.environ["TRACKNET_DB_PASSWORD"],
+        database="tracknet"
+    )
+
+    cursor = connection.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM devices WHERE id = %s", (device_id,))
+    device = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    if device is None:
+        return "Device not found", 404
+
+    return render_template("device_details.html", device=device)
 
 
 if __name__ == "__main__":

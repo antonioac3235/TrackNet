@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Details - TrackNet</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="dashboard-container">
+        <h1>Device Details: {{ device.hostname }}</h1>
+        <p>View all information about this device.</p>
+
+        <a href="{{ url_for('inventory') }}" class="back-button">
+            ← Back to Inventory
+        </a>
+
+        <table class="inventory-table device-details-table">
+            <tbody>
+                <tr><th>Hostname</th><td>{{ device.hostname }}</td></tr>
+                <tr><th>Device Type</th><td>{{ device.device_type }}</td></tr>
+                <tr><th>Make/Model</th><td>{{ device.make_model }}</td></tr>
+                <tr><th>Serial Number</th><td>{{ device.serial_number }}</td></tr>
+                <tr><th>IP Address</th><td>{{ device.ip_address }}</td></tr>
+                <tr><th>MAC Address</th><td>{{ device.mac_address }}</td></tr>
+                <tr><th>Operating System</th><td>{{ device.operating_system or 'N/A' }}</td></tr>
+                <tr><th>Assigned User</th><td>{{ device.assigned_user }}</td></tr>
+                <tr><th>Location</th><td>{{ device.location }}</td></tr>
+                <tr><th>Status</th><td>{{ device.status }}</td></tr>
+                <tr><th>Notes</th><td>{{ device.notes or 'N/A' }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

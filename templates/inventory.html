@@ -13,9 +13,19 @@
 
         <div class="dashboard-links">
             <a href="{{ url_for('home') }}">Dashboard</a>
-            <a href="{{ url_for('add_device') }}">Add Device</a>
+            <a href="{{ url_for('add_device', from_page='inventory') }}">Add Device</a>
             <a href="{{ url_for('logout') }}">Logout</a>
         </div>
+        
+        <form method="GET" action="{{ url_for('inventory') }}" class="search-form">
+            <input
+                type="text"
+                name="search"
+                placeholder="Search devices..."
+                value="{{ request.args.get('search', '') }}"
+            >
+            <button type="submit">Search</button>
+        </form>
 
         <table class="inventory-table">
             <thead>
@@ -33,7 +43,11 @@
             <tbody>
                 {% for device in devices %}
                 <tr>
-                    <td>{{ device.hostname }}</td>
+                    <td>                    
+                        <a class="device-link" href="{{ url_for('device_details', device_id=device.id) }}">
+                            {{ device.hostname }}
+                        </a>
+                    </td>
                     <td>{{ device.device_type }}</td>
                     <td>{{ device.make_model }}</td>
                     <td>{{ device.ip_address }}</td>
@@ -41,8 +55,13 @@
                     <td>{{ device.location }}</td>
                     <td>{{ device.status }}</td>
                 </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7">No devices found.</td>
+                </tr>
                 {% endfor %}
             </tbody>
+
 
         </table>
     </div>
