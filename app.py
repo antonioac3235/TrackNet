@@ -225,7 +225,8 @@ def device_details(device_id):
     return render_template("device_details.html", device=device)
 
 
-@app.route("/edit-device/<int:device_id>")
+
+@app.route("/edit-device/<int:device_id>", methods=["GET", "POST"])
 def edit_device(device_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -238,6 +239,46 @@ def edit_device(device_id):
     )
 
     cursor = connection.cursor(dictionary=True)
+
+    if request.method == "POST":
+        hostname = request.form["hostname"]
+        device_type = request.form["device_type"]
+        make_model = request.form["make_model"]
+        serial_number = request.form["serial_number"]
+        ip_address = request.form["ip_address"]
+        mac_address = request.form["mac_address"]
+        operating_system = request.form["operating_system"]
+        assigned_user = request.form["assigned_user"]
+        location = request.form["location"]
+        status = request.form["status"]
+        notes = request.form["notes"]
+
+        cursor.execute("""
+            UPDATE devices
+            SET hostname = %s,
+                device_type = %s,
+                make_model = %s,
+                serial_number = %s,
+                ip_address = %s,
+                mac_address = %s,
+                operating_system = %s,
+                assigned_user = %s,
+                location = %s,
+                status = %s,
+                notes = %s
+            WHERE id = %s
+        """, (
+            hostname, device_type, make_model, serial_number,
+            ip_address, mac_address, operating_system,
+            assigned_user, location, status, notes, device_id
+        ))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        return redirect(url_for("device_details", device_id=device_id))
+
     cursor.execute("SELECT * FROM devices WHERE id = %s", (device_id,))
     device = cursor.fetchone()
 
@@ -248,6 +289,7 @@ def edit_device(device_id):
         return "Device not found", 404
 
     return render_template("edit_device.html", device=device)
+
 
 
 if __name__ == "__main__":
