@@ -291,6 +291,44 @@ def edit_device(device_id):
     return render_template("edit_device.html", device=device)
 
 
+@app.route("/change-status/<int:device_id>", methods=["POST"])
+def change_status(device_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    status = request.form.get("status")
+
+    allowed_statuses = ["Active", "In Storage", "Lost", "Retired"]
+
+    if status not in allowed_statuses:
+        return "Invalid status", 400
+
+    connection = mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password=os.environ["TRACKNET_DB_PASSWORD"],
+        database="tracknet"
+    )
+
+    cursor = connection.cursor()
+    cursor.execute(
+        "UPDATE devices SET status = %s WHERE id = %s",
+        (status, device_id)
+    )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return_to = request.form.get("return_to", "")
+
+    if return_to.startswith("/inventory?") or return_to == "/inventory":
+        return redirect(return_to)
+
+    return redirect(url_for("inventory"))
+
+
 
 if __name__ == "__main__":
     app.run(debug=True)

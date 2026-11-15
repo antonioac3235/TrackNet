@@ -135,8 +135,21 @@
                     <td>{{ device.make_model }}</td>
                     <td>{{ device.ip_address }}</td>
                     <td>{{ device.assigned_user }}</td>
-                    <td>{{ device.location }}</td>
-                    <td>{{ device.status }}</td>
+                    <td>{{ device.location }}</td>                   
+                    <td>
+                        <form method="POST" action="{{ url_for('change_status', device_id=device.id) }}">
+                            <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                            <select class="status-dropdown" name="status" onchange="this.form.submit()">
+                                {% for status in ['Active', 'In Storage', 'Lost', 'Retired'] %}
+                                    <option value="{{ status }}"
+                                        {% if device.status == status %}selected{% endif %}>
+                                        {{ status }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                    </td>
+
                 </tr>
                 {% else %}
                 <tr>

@@ -409,3 +409,27 @@ body {
     outline: 2px solid #285a91;
     outline-offset: 4px;
 }
+
+/* Inventory status dropdown */
+.status-dropdown {
+    width: 100%;
+    min-width: 120px;
+    padding: 8px 10px;
+    background-color: #f4f7fb;
+    color: #17365d;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.status-dropdown:hover {
+    border-color: #285a91;
+    background-color: #eaf1f8;
+}
+
+.status-dropdown:focus {
+    outline: 2px solid #285a91;
+    outline-offset: 2px;
+}
