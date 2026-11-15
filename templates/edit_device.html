@@ -1,0 +1,82 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Device - TrackNet</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="dashboard-container">
+        <h1>Edit Device: {{ device.hostname }}</h1>
+        <p>Update the information for this device.</p>
+
+        <form method="POST" class="device-form">
+
+            <label for="hostname">Hostname:</label>
+            <input type="text" id="hostname" name="hostname"
+                   value="{{ device.hostname }}" required>
+
+            <label for="device_type">Device Type:</label>
+            <select id="device_type" name="device_type" required>
+                {% for type in ['Computer', 'Laptop', 'Printer', 'Switch', 'Router', 'Server', 'Access Point', 'Other'] %}
+                    <option value="{{ type }}"
+                        {% if device.device_type == type %}selected{% endif %}>
+                        {{ type }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <label for="make_model">Make/Model:</label>
+            <input type="text" id="make_model" name="make_model"
+                   value="{{ device.make_model }}" required>
+
+            <label for="serial_number">Serial Number:</label>
+            <input type="text" id="serial_number" name="serial_number"
+                   value="{{ device.serial_number }}" required>
+
+            <label for="ip_address">IP Address:</label>
+            <input type="text" id="ip_address" name="ip_address"
+                   value="{{ device.ip_address }}" required>
+
+            <label for="mac_address">MAC Address:</label>
+            <input type="text" id="mac_address" name="mac_address"
+                   value="{{ device.mac_address }}" required>
+
+            <label for="operating_system">Operating System:</label>
+            <input type="text" id="operating_system" name="operating_system"
+                   value="{{ device.operating_system or '' }}">
+
+            <label for="assigned_user">Assigned User:</label>
+            <input type="text" id="assigned_user" name="assigned_user"
+                   value="{{ device.assigned_user }}" required>
+
+            <label for="location">Location:</label>
+            <input type="text" id="location" name="location"
+                   value="{{ device.location }}" required>
+
+            <label for="status">Status:</label>
+            <select id="status" name="status" required>
+                {% for status in ['Active', 'In Storage', 'Lost', 'Retired'] %}
+                    <option value="{{ status }}"
+                        {% if device.status == status %}selected{% endif %}>
+                        {{ status }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <label for="notes">Notes:</label>
+            <textarea id="notes" name="notes" rows="4">{{ device.notes or '' }}</textarea>
+
+            <button type="submit">Save Changes</button>
+        </form>
+
+        <p>
+            <a href="{{ url_for('device_details', device_id=device.id) }}" class="back-button">
+                ← Back to Device Details
+            </a>
+        </p>
+    </div>
+</body>
+</html>

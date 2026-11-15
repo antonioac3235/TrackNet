@@ -15,6 +15,10 @@
             ← Back to Inventory
         </a>
 
+        <a href="{{ url_for('edit_device', device_id=device.id) }}" class="back-button">
+            Edit Device
+        </a>
+
         <table class="inventory-table device-details-table">
             <tbody>
                 <tr><th>Hostname</th><td>{{ device.hostname }}</td></tr>
