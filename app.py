@@ -1,6 +1,6 @@
 import os
 from flask import Flask, render_template, request, redirect, url_for, session
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 import mysql.connector
 
 app = Flask(__name__)
@@ -20,7 +20,12 @@ def home():
     )
 
     cursor = connection.cursor()
-    cursor.execute("SELECT status, COUNT(*) FROM devices GROUP BY status")
+
+    cursor.execute(
+        "SELECT status, COUNT(*) FROM devices WHERE user_id = %s GROUP BY status",
+        (session["user_id"],)
+    )
+
     results = cursor.fetchall()
 
     cursor.close()
@@ -97,6 +102,53 @@ def login():
 
     return render_template("login.html", error=error)
 
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        username = request.form["username"].strip()
+        password = request.form["password"]
+        confirm_password = request.form["confirm_password"]
+
+        if not username or len(username) > 50:
+            return render_template("register.html", error="Enter a valid username.")
+
+        if len(password) < 8:
+            return render_template("register.html", error="Password must be at least 8 characters.")
+
+        if password != confirm_password:
+            return render_template("register.html", error="Passwords do not match.")
+
+        connection = mysql.connector.connect(
+            host="localhost",
+            user="root",
+            password=os.environ["TRACKNET_DB_PASSWORD"],
+            database="tracknet"
+        )
+
+        cursor = connection.cursor()
+
+        password_hash = generate_password_hash(password)
+
+        try:
+            cursor.execute(
+                "INSERT INTO users (username, password_hash) VALUES (%s, %s)",
+                (username, password_hash)
+            )
+            connection.commit()
+
+        except mysql.connector.IntegrityError as error:
+            if error.errno == 1062:
+                return render_template("register.html", error="Username already exists.")
+            raise
+
+        finally:
+            cursor.close()
+            connection.close()
+
+        return redirect(url_for("login"))
+
+    return render_template("register.html")
+
 @app.route("/logout")
 def logout():
     session.clear()
@@ -122,9 +174,9 @@ def add_device():
             INSERT INTO devices (
                 hostname, device_type, make_model, serial_number,
                 ip_address, mac_address, operating_system,
-                assigned_user, location, status, notes
+                assigned_user, location, status, notes, user_id
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (
             request.form["hostname"],
             request.form["device_type"],
@@ -136,7 +188,8 @@ def add_device():
             request.form["assigned_user"],
             request.form["location"],
             request.form["status"],
-            request.form.get("notes") or None
+            request.form.get("notes") or None,
+            session["user_id"]
         ))
 
         connection.commit()
@@ -166,8 +219,8 @@ def inventory():
 
     cursor = connection.cursor(dictionary=True)
 
-    query = "SELECT * FROM devices WHERE 1=1"
-    params = []
+    query = "SELECT * FROM devices WHERE user_id = %s"
+    params = [session["user_id"]]
 
     if search:
         query += """
@@ -212,8 +265,13 @@ def device_details(device_id):
         database="tracknet"
     )
 
-    cursor = connection.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM devices WHERE id = %s", (device_id,))
+    cursor = connection.cursor(dictionary=True, buffered=True)
+
+    cursor.execute(
+        "SELECT * FROM devices WHERE id = %s AND user_id = %s",
+        (device_id, session["user_id"])
+    )
+
     device = cursor.fetchone()
 
     cursor.close()
@@ -223,7 +281,6 @@ def device_details(device_id):
         return "Device not found", 404
 
     return render_template("device_details.html", device=device)
-
 
 
 @app.route("/edit-device/<int:device_id>", methods=["GET", "POST"])
@@ -266,11 +323,13 @@ def edit_device(device_id):
                 location = %s,
                 status = %s,
                 notes = %s
-            WHERE id = %s
+     
+            WHERE id = %s AND user_id = %s
         """, (
             hostname, device_type, make_model, serial_number,
             ip_address, mac_address, operating_system,
-            assigned_user, location, status, notes, device_id
+            assigned_user, location, status, notes, device_id,
+            session["user_id"]
         ))
 
         connection.commit()
@@ -279,7 +338,11 @@ def edit_device(device_id):
 
         return redirect(url_for("device_details", device_id=device_id))
 
-    cursor.execute("SELECT * FROM devices WHERE id = %s", (device_id,))
+    cursor.execute(
+        "SELECT * FROM devices WHERE id = %s AND user_id = %s",
+        (device_id, session["user_id"])
+    )
+
     device = cursor.fetchone()
 
     cursor.close()
@@ -312,8 +375,8 @@ def change_status(device_id):
 
     cursor = connection.cursor()
     cursor.execute(
-        "UPDATE devices SET status = %s WHERE id = %s",
-        (status, device_id)
+        "UPDATE devices SET status = %s WHERE id = %s AND user_id = %s",
+        (status, device_id, session["user_id"])
     )
 
     connection.commit()

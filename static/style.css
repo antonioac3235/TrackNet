@@ -433,3 +433,20 @@ body {
     outline: 2px solid #285a91;
     outline-offset: 2px;
 }
+
+/* New account link */
+.register-link {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 14px;
+}
+
+.register-link a {
+    color: #17365d;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.register-link a:hover {
+    text-decoration: underline;
+}
