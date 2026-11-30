@@ -1,4 +1,6 @@
 import os
+import ipaddress
+import re
 from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.security import check_password_hash, generate_password_hash
 import mysql.connector
@@ -6,18 +8,69 @@ import mysql.connector
 app = Flask(__name__)
 app.secret_key = os.environ["TRACKNET_SECRET_KEY"]
 
+# This connects to the local or hosted MySQL database
+def get_db_connection():
+    return mysql.connector.connect(
+        host=os.getenv("TRACKNET_DB_HOST", "localhost"),
+        port=int(os.getenv("TRACKNET_DB_PORT", "3306")),
+        user=os.getenv("TRACKNET_DB_USER", "root"),
+        password=os.environ["TRACKNET_DB_PASSWORD"],
+        database=os.getenv("TRACKNET_DB_NAME", "tracknet")
+    )
+
+# Thius validates device information before adding or updating a device in the database
+def validate_device(form):
+    required_fields = {
+        "hostname": 100,
+        "device_type": 50,
+        "make_model": 100,
+        "serial_number": 100,
+        "ip_address": 45,
+        "mac_address": 17,
+        "assigned_user": 100,
+        "location": 100,
+        "status": 20
+    }
+
+    for field, max_length in required_fields.items():
+        value = form.get(field, "").strip()
+
+        if not value or len(value) > max_length:
+            return f"Invalid {field.replace('_', ' ')}."
+
+    try:
+        ipaddress.IPv4Address(form["ip_address"])
+    except ValueError:
+        return "Invalid IP address."
+
+    if not re.fullmatch(r"([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", form["mac_address"]):
+        return "Invalid MAC address."
+
+    allowed_types = [
+        "Computer", "Laptop", "Printer", "Switch",
+        "Router", "Server", "Access Point", "Other"
+    ]
+
+    if form["device_type"] not in allowed_types:
+        return "Invalid device type."
+    
+    if form["status"] not in ["Active", "In Storage", "Lost", "Retired"]:
+        return "Invalid device status."
+
+    if len(form.get("operating_system", "")) > 100:
+        return "Operating system is too long."
+
+    if len(form.get("notes", "").encode("utf-8")) > 65535:
+        return "Notes are too long."
+
+    return None
 
 @app.route("/")
 def home():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    connection = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password=os.environ["TRACKNET_DB_PASSWORD"],
-        database="tracknet"
-    )
+    connection = get_db_connection()
 
     cursor = connection.cursor()
 
@@ -46,29 +99,6 @@ def home():
 
     return render_template("dashboard.html", counts=counts, total=total)
 
-
-@app.route("/test-db")
-def test_db():
-    try:
-        connection = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password=os.environ["TRACKNET_DB_PASSWORD"],
-            database="tracknet"
-        )
-
-        cursor = connection.cursor()
-        cursor.execute("SHOW TABLES")
-        tables = [row[0] for row in cursor.fetchall()]
-
-        cursor.close()
-        connection.close()
-
-        return "Database connected! Tables: " + ", ".join(tables)
-
-    except mysql.connector.Error:
-        return "Could not connect to the database.", 500
-
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
@@ -77,12 +107,7 @@ def login():
         username = request.form["username"]
         password = request.form["password"]
 
-        connection = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password=os.environ["TRACKNET_DB_PASSWORD"],
-            database="tracknet"
-        )
+        connection = get_db_connection()
 
         cursor = connection.cursor()
         cursor.execute(
@@ -118,12 +143,7 @@ def register():
         if password != confirm_password:
             return render_template("register.html", error="Passwords do not match.")
 
-        connection = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password=os.environ["TRACKNET_DB_PASSWORD"],
-            database="tracknet"
-        )
+        connection = get_db_connection()
 
         cursor = connection.cursor()
 
@@ -161,12 +181,12 @@ def add_device():
         return redirect(url_for("login"))
 
     if request.method == "POST":
-        connection = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password=os.environ["TRACKNET_DB_PASSWORD"],
-            database="tracknet"
-        )
+        error = validate_device(request.form)
+
+        if error:
+            return error, 400
+
+        connection = get_db_connection()
 
         cursor = connection.cursor()
 
@@ -206,12 +226,7 @@ def inventory():
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    connection = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password=os.environ["TRACKNET_DB_PASSWORD"],
-        database="tracknet"
-    )
+    connection = get_db_connection()
 
     search = request.args.get("search", "").strip()
     device_types = request.args.getlist("device_type")
@@ -258,12 +273,7 @@ def device_details(device_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    connection = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password=os.environ["TRACKNET_DB_PASSWORD"],
-        database="tracknet"
-    )
+    connection = get_db_connection()
 
     cursor = connection.cursor(dictionary=True, buffered=True)
 
@@ -288,27 +298,29 @@ def edit_device(device_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    connection = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password=os.environ["TRACKNET_DB_PASSWORD"],
-        database="tracknet"
-    )
+    connection = get_db_connection()
 
     cursor = connection.cursor(dictionary=True)
 
     if request.method == "POST":
+        error = validate_device(request.form)
+
+        if error:
+            cursor.close()
+            connection.close()
+            return error, 400
+
         hostname = request.form["hostname"]
         device_type = request.form["device_type"]
         make_model = request.form["make_model"]
         serial_number = request.form["serial_number"]
         ip_address = request.form["ip_address"]
         mac_address = request.form["mac_address"]
-        operating_system = request.form["operating_system"]
+        operating_system = request.form.get("operating_system") or None
         assigned_user = request.form["assigned_user"]
         location = request.form["location"]
         status = request.form["status"]
-        notes = request.form["notes"]
+        notes = request.form.get("notes") or None
 
         cursor.execute("""
             UPDATE devices
@@ -366,12 +378,7 @@ def change_status(device_id):
     if status not in allowed_statuses:
         return "Invalid status", 400
 
-    connection = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password=os.environ["TRACKNET_DB_PASSWORD"],
-        database="tracknet"
-    )
+    connection = get_db_connection()
 
     cursor = connection.cursor()
     cursor.execute(
@@ -394,4 +401,4 @@ def change_status(device_id):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
