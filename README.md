@@ -31,16 +31,16 @@ This application was independently developed as my senior capstone project at Le
 ## Screenshots
 
 ### Login
-![Login](screenshots/login.png)
+![Login](screenshots/login.PNG)
 
 ### Dashboard
 ![Dashboard](screenshots/dashboard.png)
 
 ### Device Inventory
-![Device Inventory](screenshots/inventory.png)
+![Device Inventory](screenshots/inventory.PNG)
 
 ### Add Device
-![Add Device](screenshots/add-device.png)
+![Add Device](screenshots/add-device.PNG)
 
 ## How to Run Locally
 
